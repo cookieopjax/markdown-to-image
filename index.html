@@ -8,11 +8,11 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400..700&amp;family=Noto+Serif+TC:wght@400..700&amp;display=swap">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.28/dist/katex.min.css" crossorigin="anonymous">
-  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./style.css?v=transparent-background">
   <script defer src="https://cdn.jsdelivr.net/npm/markdown-it@14.1.0/dist/markdown-it.min.js" crossorigin="anonymous"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.28/dist/katex.min.js" crossorigin="anonymous"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" crossorigin="anonymous"></script>
-  <script defer src="./app.js?v=matrix-export"></script>
+  <script defer src="./app.js?v=transparent-background"></script>
 </head>
 <body>
   <header class="topbar">
@@ -65,12 +65,13 @@
         <input id="padding" type="range" value="12" min="0" max="100" step="2">
       </fieldset>
       <fieldset>
-        <legend>解析度</legend>
+        <legend>圖片輸出</legend>
         <div class="presets" aria-label="匯出倍率">
           <button type="button" data-scale="1" aria-pressed="false">1×</button>
           <button type="button" data-scale="2" aria-pressed="true">2×</button>
           <button type="button" data-scale="3" aria-pressed="false">3×</button>
         </div>
+        <label class="check-row"><input id="transparent-background" type="checkbox"> 透明背景</label>
       </fieldset>
       <details class="appearance">
         <summary>字型與主題</summary>

@@ -89,6 +89,11 @@ button { -webkit-tap-highlight-color: transparent; }
   min-height: calc(100dvh - 135px);
 }
 .paper-frame { position: relative; margin: 0 auto; max-width: 100%; overflow: hidden; box-shadow: 0 6px 28px #163d3029; }
+.paper-frame[data-transparent="true"] {
+  background-color: #fff;
+  background-image: conic-gradient(#e1e7e4 25%, #fff 0 50%, #e1e7e4 0 75%, #fff 0);
+  background-size: 16px 16px;
+}
 .paper {
   position: absolute;
   inset: 0 auto auto 0;
@@ -106,6 +111,7 @@ button { -webkit-tap-highlight-color: transparent; }
   overflow-wrap: anywhere;
 }
 .paper[data-typeface="serif"] { font-family: "Noto Serif TC", Georgia, "Songti TC", "PMingLiU", serif; }
+.paper[data-transparent="true"] { --paper: transparent; --paper-tint: transparent; }
 .paper strong { font-weight: 700; }
 .paper > :first-child { margin-top: 0; }
 .paper > :last-child { margin-bottom: 0; }

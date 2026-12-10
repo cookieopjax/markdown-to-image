@@ -26,6 +26,7 @@ const copy = get('copy');
 const widthInput = get('width');
 const heightInput = get('height');
 const autoHeight = get('auto-height');
+const transparentInput = get('transparent-background');
 const fontInput = get('font-size');
 const lineInput = get('line-height');
 const paddingInput = get('padding');
@@ -126,6 +127,8 @@ function updateLayout() {
   paper.style.padding = padding + 'px';
   paper.style.fontWeight = weightInput.value;
   paper.dataset.typeface = typefaceInput.value;
+  paper.dataset.transparent = String(transparentInput.checked);
+  frame.dataset.transparent = paper.dataset.transparent;
   document.documentElement.dataset.theme = themeInput.value;
   const contentHeight = Math.ceil(paper.offsetHeight);
   const height = autoHeight.checked ? contentHeight : lastHeight;
@@ -328,6 +331,7 @@ if (markdown && window.html2canvas) {
   for (const input of [widthInput, heightInput, fontInput, lineInput, paddingInput]) {
     input.addEventListener('input', () => { report(''); updateLayout(); });
   }
+  transparentInput.addEventListener('change', () => { report(''); updateLayout(); });
   for (const input of [weightInput, typefaceInput, themeInput]) {
     input.addEventListener('change', () => {
       report('');
@@ -356,6 +360,7 @@ if (markdown && window.html2canvas) {
     widthInput.value = defaults.width;
     lastHeight = defaults.height;
     autoHeight.checked = true;
+    transparentInput.checked = false;
     fontInput.value = defaults.font;
     lineInput.value = defaults.line;
     paddingInput.value = defaults.padding;
