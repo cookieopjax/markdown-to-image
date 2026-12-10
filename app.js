@@ -21,6 +21,7 @@ const paper = get('paper');
 const frame = get('paper-frame');
 const viewport = get('viewport');
 const sourceInput = get('source');
+const clearMarkdown = get('clear-markdown');
 const download = get('download');
 const copy = get('copy');
 const widthInput = get('width');
@@ -36,6 +37,7 @@ const themeInput = get('theme');
 const clipboardAvailable = Boolean(navigator.clipboard?.write && window.ClipboardItem);
 const defaults = { width: 1000, height: 600, font: 20, weight: '550', line: 1.5, padding: 12, scale: 2 };
 let renderedSource;
+let showExample = true;
 let renderTimer;
 let scale = defaults.scale;
 let lastWidth = defaults.width;
@@ -130,7 +132,7 @@ function updateLayout() {
   paper.dataset.transparent = String(transparentInput.checked);
   frame.dataset.transparent = paper.dataset.transparent;
   document.documentElement.dataset.theme = themeInput.value;
-  const contentHeight = Math.ceil(paper.offsetHeight);
+  const contentHeight = renderedSource ? Math.ceil(paper.offsetHeight) : dimensions.height;
   const height = autoHeight.checked ? contentHeight : lastHeight;
   paper.style.height = height + 'px';
   heightInput.disabled = autoHeight.checked;
@@ -144,7 +146,7 @@ function updateLayout() {
   frame.style.width = width * previewScale + 'px';
   frame.style.height = height * previewScale + 'px';
 
-  get('resolution').textContent = (width * scale) + ' × ' + (height * scale) + ' px';
+  get('resolution').textContent = renderedSource ? (width * scale) + ' × ' + (height * scale) + ' px' : '—';
   get('font-value').value = fontInput.value + ' px';
   get('line-value').value = Number(lineInput.value).toFixed(2);
   get('padding-value').value = padding + ' px';
@@ -155,8 +157,8 @@ function updateLayout() {
     button.setAttribute('aria-pressed', String(Number(button.dataset.scale) === scale));
   });
   const notes = [];
-  if (height < contentHeight) notes.push('部分內容超出高度，輸出時會裁切。');
-  if (paper.scrollWidth > width + 1) notes.push('部分內容超出寬度，可加寬或縮小字級。');
+  if (renderedSource && height < contentHeight) notes.push('部分內容超出高度，輸出時會裁切。');
+  if (renderedSource && paper.scrollWidth > width + 1) notes.push('部分內容超出寬度，可加寬或縮小字級。');
   const notice = get('notice');
   notice.textContent = notes.join(' ');
   notice.hidden = notes.length === 0;
@@ -169,10 +171,21 @@ function replaceFailedImage(image) {
   updateLayout();
 }
 
+function syncEditorButtons() {
+  download.disabled = exporting || !renderedSource;
+  copy.disabled = download.disabled;
+  clearMarkdown.disabled = exporting || (!renderedSource && !sourceInput.value);
+}
+
 function render() {
-  const source = sourceInput.value.trim() ? sourceInput.value : example;
-  if (source === renderedSource) return;
+  const source = sourceInput.value.trim() ? sourceInput.value : (showExample ? example : '');
+  if (source === renderedSource) {
+    syncEditorButtons();
+    return;
+  }
   renderedSource = source;
+  frame.hidden = !source;
+  syncEditorButtons();
   const template = document.createElement('template');
   template.innerHTML = markdown.render(source);
   for (const image of template.content.querySelectorAll('img')) {
@@ -321,14 +334,13 @@ function downloadPng({ blob, name }) {
 }
 
 async function exportImage(shouldCopy) {
-  if (exporting) return;
+  if (exporting || !renderedSource) return;
   if (shouldCopy && !clipboardAvailable) {
     report('此瀏覽器無法複製圖片，請使用「下載 PNG」。', true);
     return;
   }
   exporting = true;
-  download.disabled = true;
-  copy.disabled = true;
+  syncEditorButtons();
   const action = shouldCopy ? copy : download;
   const label = action.textContent;
   action.textContent = '產生中…';
@@ -355,8 +367,7 @@ async function exportImage(shouldCopy) {
     report(error.message || '圖片產生失敗，請再試一次。', true);
   } finally {
     exporting = false;
-    download.disabled = false;
-    copy.disabled = false;
+    syncEditorButtons();
     action.textContent = label;
   }
 }
@@ -365,14 +376,21 @@ const markdown = window.markdownit?.({ html: false });
 if (markdown && window.html2canvas) {
   addMath(markdown);
   render();
-  download.disabled = false;
-  copy.disabled = false;
   download.addEventListener('click', () => exportImage(false));
   copy.addEventListener('click', () => exportImage(true));
   sourceInput.addEventListener('input', () => {
+    showExample = false;
     report('');
     clearTimeout(renderTimer);
     renderTimer = setTimeout(render, 100);
+  });
+  clearMarkdown.addEventListener('click', () => {
+    clearTimeout(renderTimer);
+    sourceInput.value = '';
+    showExample = false;
+    report('');
+    render();
+    sourceInput.focus();
   });
   for (const input of [widthInput, heightInput, fontInput, lineInput, paddingInput]) {
     input.addEventListener('input', () => { report(''); updateLayout(); });
