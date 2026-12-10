@@ -6,6 +6,7 @@
   <meta name="description" content="貼上 Markdown，自訂尺寸、字級與行距，複製或下載 PNG。">
   <title>Markdown 轉圖片服務</title>
   <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400..700&amp;family=Noto+Serif+TC:wght@400..700&amp;display=swap">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.28/dist/katex.min.css" crossorigin="anonymous">
   <link rel="stylesheet" href="./style.css">
   <script defer src="https://cdn.jsdelivr.net/npm/markdown-it@14.1.0/dist/markdown-it.min.js" crossorigin="anonymous"></script>
@@ -29,7 +30,7 @@
     <section class="stage" aria-labelledby="preview-title">
       <header class="stage-header">
         <h2 id="preview-title">圖片預覽</h2>
-        <output id="resolution" class="resolution">800 × 600 px</output>
+        <output id="resolution" class="resolution">2000 × 1200 px</output>
       </header>
       <p id="notice" class="notice" role="status" hidden></p>
       <p id="feedback" class="feedback" role="status"></p>
@@ -44,12 +45,12 @@
       <fieldset>
         <legend>圖片尺寸</legend>
         <div class="presets" aria-label="寬度預設">
-          <button type="button" data-width="480" aria-pressed="false">窄版</button>
-          <button type="button" data-width="800" aria-pressed="true">iPad 筆記</button>
+          <button type="button" data-width="580" aria-pressed="false">窄版</button>
+          <button type="button" data-width="1000" aria-pressed="true">iPad 筆記</button>
           <button type="button" data-width="1120" aria-pressed="false">寬版</button>
         </div>
         <div class="field-pair">
-          <label for="width">寬度 <span class="unit-field"><input id="width" type="number" value="800" min="240" max="2400" step="1"><span>px</span></span></label>
+          <label for="width">寬度 <span class="unit-field"><input id="width" type="number" value="1000" min="240" max="2400" step="1"><span>px</span></span></label>
           <label for="height">高度 <span class="unit-field"><input id="height" type="number" value="600" min="120" max="12000" step="1" disabled><span>px</span></span></label>
         </div>
         <label class="check-row"><input id="auto-height" type="checkbox" checked> 高度隨內容</label>
@@ -57,7 +58,7 @@
       <fieldset>
         <legend>排版</legend>
         <div class="slider-row"><label for="font-size">字級</label><output id="font-value" for="font-size"></output></div>
-        <input id="font-size" type="range" value="18" min="10" max="40" step="1">
+        <input id="font-size" type="range" value="20" min="10" max="40" step="1">
         <div class="slider-row"><label for="line-height">行距</label><output id="line-value" for="line-height"></output></div>
         <input id="line-height" type="range" value="1.5" min="1" max="2.4" step=".05">
         <div class="slider-row"><label for="padding">留白</label><output id="padding-value" for="padding"></output></div>
@@ -73,7 +74,13 @@
       </fieldset>
       <details class="appearance">
         <summary>字型與主題</summary>
-        <label class="check-row"><input id="bold" type="checkbox"> 全文粗體</label>
+        <label class="select-row" for="font-weight">字重
+          <select id="font-weight">
+            <option value="400">一般</option>
+            <option value="550" selected>中等</option>
+            <option value="700">粗體</option>
+          </select>
+        </label>
         <label class="select-row" for="typeface">字型
           <select id="typeface"><option value="sans">無襯線</option><option value="serif">襯線</option></select>
         </label>

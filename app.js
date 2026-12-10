@@ -29,11 +29,11 @@ const autoHeight = get('auto-height');
 const fontInput = get('font-size');
 const lineInput = get('line-height');
 const paddingInput = get('padding');
-const boldInput = get('bold');
+const weightInput = get('font-weight');
 const typefaceInput = get('typeface');
 const themeInput = get('theme');
 const clipboardAvailable = Boolean(navigator.clipboard?.write && window.ClipboardItem);
-const defaults = { width: 800, height: 600, font: 18, line: 1.5, padding: 12, scale: 2 };
+const defaults = { width: 1000, height: 600, font: 20, weight: '550', line: 1.5, padding: 12, scale: 2 };
 let renderedSource;
 let renderTimer;
 let scale = defaults.scale;
@@ -124,7 +124,7 @@ function updateLayout() {
   paper.style.fontSize = fontInput.value + 'px';
   paper.style.lineHeight = lineInput.value;
   paper.style.padding = padding + 'px';
-  paper.dataset.bold = String(boldInput.checked);
+  paper.style.fontWeight = weightInput.value;
   paper.dataset.typeface = typefaceInput.value;
   document.documentElement.dataset.theme = themeInput.value;
   const contentHeight = Math.ceil(paper.offsetHeight);
@@ -280,8 +280,12 @@ if (markdown && window.html2canvas) {
   for (const input of [widthInput, heightInput, fontInput, lineInput, paddingInput]) {
     input.addEventListener('input', () => { report(''); updateLayout(); });
   }
-  for (const input of [boldInput, typefaceInput, themeInput]) {
-    input.addEventListener('change', () => { report(''); updateLayout(); });
+  for (const input of [weightInput, typefaceInput, themeInput]) {
+    input.addEventListener('change', () => {
+      report('');
+      updateLayout();
+      document.fonts?.ready.then(updateLayout);
+    });
   }
   widthInput.addEventListener('change', () => { widthInput.value = lastWidth; });
   heightInput.addEventListener('change', () => { heightInput.value = lastHeight; });
@@ -307,12 +311,13 @@ if (markdown && window.html2canvas) {
     fontInput.value = defaults.font;
     lineInput.value = defaults.line;
     paddingInput.value = defaults.padding;
-    boldInput.checked = false;
+    weightInput.value = defaults.weight;
     typefaceInput.value = 'sans';
     themeInput.value = 'green';
     scale = defaults.scale;
     report('');
     updateLayout();
+    document.fonts?.ready.then(updateLayout);
   });
   window.addEventListener('resize', updateLayout);
 } else {

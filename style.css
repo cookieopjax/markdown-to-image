@@ -95,16 +95,18 @@ button { -webkit-tap-highlight-color: transparent; }
   display: flow-root;
   overflow: hidden;
   transform-origin: top left;
-  width: 800px;
+  width: 1000px;
   padding: 12px;
   background: var(--paper);
   color: var(--paper-ink);
-  font-size: 18px;
+  font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  font-size: 20px;
+  font-weight: 550;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
-.paper[data-typeface="serif"] { font-family: Georgia, "Songti TC", "Noto Serif CJK TC", "PMingLiU", serif; }
-.paper[data-bold="true"] { font-weight: 700; }
+.paper[data-typeface="serif"] { font-family: "Noto Serif TC", Georgia, "Songti TC", "PMingLiU", serif; }
+.paper strong { font-weight: 700; }
 .paper > :first-child { margin-top: 0; }
 .paper > :last-child { margin-bottom: 0; }
 .paper :is(h1,h2,h3,h4,h5,h6) { margin: .82em 0 .3em; line-height: 1.22; }
