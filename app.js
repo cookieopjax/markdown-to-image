@@ -183,6 +183,47 @@ function render() {
   document.fonts?.ready.then(updateLayout);
 }
 
+const mathDelimiterSelector = '.katex .delimsizing svg';
+
+function collectMathDelimiters(element, previewScale) {
+  const paperBounds = element.getBoundingClientRect();
+  return Array.from(element.querySelectorAll(mathDelimiterSelector), (svg) => {
+    const bounds = svg.getBoundingClientRect();
+    const width = bounds.width / previewScale;
+    const height = bounds.height / previewScale;
+    const imageSvg = svg.cloneNode(true);
+    imageSvg.setAttribute('width', width);
+    imageSvg.setAttribute('height', height);
+    imageSvg.setAttribute('fill', getComputedStyle(svg).color);
+    const source = new XMLSerializer().serializeToString(imageSvg);
+    return {
+      source,
+      x: (bounds.left - paperBounds.left) / previewScale,
+      y: (bounds.top - paperBounds.top) / previewScale,
+      width,
+      height,
+    };
+  }).filter(({ width, height }) => width > 0 && height > 0);
+}
+
+async function drawMathDelimiters(canvas, delimiters, scale) {
+  if (!delimiters.length) return;
+  const images = await Promise.all(delimiters.map(async ({ source }) => {
+    const image = new Image();
+    image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(source);
+    await image.decode();
+    return image;
+  }));
+
+  const context = canvas.getContext('2d');
+  context.save();
+  context.setTransform(scale, 0, 0, scale, 0, 0);
+  for (const [index, { x, y, width, height }] of delimiters.entries()) {
+    context.drawImage(images[index], x, y, width, height);
+  }
+  context.restore();
+}
+
 async function createPng() {
   clearTimeout(renderTimer);
   render();
@@ -196,6 +237,8 @@ async function createPng() {
   }
   const name = (paper.querySelector('h1, h2, h3')?.textContent || 'markdown')
     .trim().replace(/[<>:"/\\|?*\x00-\x1f]/g, '-').slice(0, 65) || 'markdown';
+  const previewScale = paper.getBoundingClientRect().width / width;
+  const mathDelimiters = collectMathDelimiters(paper, previewScale);
   const canvas = await window.html2canvas(paper, {
     width, height, scale: exportScale, backgroundColor: null, useCORS: true, logging: false,
     scrollX: 0, scrollY: 0,
@@ -205,8 +248,13 @@ async function createPng() {
       clonedPaper.style.position = 'absolute';
       clonedPaper.style.top = '0';
       clonedPaper.style.left = '0';
+      // Canvas receives the delimiter SVGs separately, at the positions measured in the preview.
+      for (const svg of clonedPaper.querySelectorAll(mathDelimiterSelector)) {
+        svg.style.visibility = 'hidden';
+      }
     },
   });
+  await drawMathDelimiters(canvas, mathDelimiters, exportScale);
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
   if (!blob) throw new Error('瀏覽器無法產生圖片，請降低倍率後再試。');
   return { blob, name, width: canvas.width, height: canvas.height };
