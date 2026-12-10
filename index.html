@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="貼上 Markdown，自訂尺寸、字級與行距，複製或下載 PNG。">
+  <title>Markdown 轉圖片服務</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.28/dist/katex.min.css" crossorigin="anonymous">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/markdown-it@14.1.0/dist/markdown-it.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.28/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" crossorigin="anonymous"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <h1 class="brand">Markdown 轉圖片服務</h1>
+    <div class="actions">
+      <button id="copy" class="button button-outline" type="button" disabled>複製圖片</button>
+      <button id="download" class="button button-primary" type="button" disabled>下載 PNG</button>
+    </div>
+  </header>
+  <main class="workspace">
+    <section class="editor-panel" aria-labelledby="editor-title">
+      <header class="editor-header"><h2 id="editor-title"><label for="source">貼上 Markdown</label></h2></header>
+      <textarea id="source" aria-labelledby="editor-title" placeholder="在這裡貼上 Markdown…" spellcheck="false"></textarea>
+    </section>
+    <section class="stage" aria-labelledby="preview-title">
+      <header class="stage-header">
+        <h2 id="preview-title">圖片預覽</h2>
+        <output id="resolution" class="resolution">800 × 600 px</output>
+      </header>
+      <p id="notice" class="notice" role="status" hidden></p>
+      <p id="feedback" class="feedback" role="status"></p>
+      <div id="viewport" class="viewport">
+        <div id="paper-frame" class="paper-frame">
+          <article id="paper" class="paper"></article>
+        </div>
+      </div>
+    </section>
+    <aside class="settings" aria-labelledby="settings-title">
+      <div class="settings-header"><h2 id="settings-title">輸出設定</h2><button id="reset" class="text-button" type="button">重設</button></div>
+      <fieldset>
+        <legend>圖片尺寸</legend>
+        <div class="presets" aria-label="寬度預設">
+          <button type="button" data-width="480" aria-pressed="false">窄版</button>
+          <button type="button" data-width="800" aria-pressed="true">iPad 筆記</button>
+          <button type="button" data-width="1120" aria-pressed="false">寬版</button>
+        </div>
+        <div class="field-pair">
+          <label for="width">寬度 <span class="unit-field"><input id="width" type="number" value="800" min="240" max="2400" step="1"><span>px</span></span></label>
+          <label for="height">高度 <span class="unit-field"><input id="height" type="number" value="600" min="120" max="12000" step="1" disabled><span>px</span></span></label>
+        </div>
+        <label class="check-row"><input id="auto-height" type="checkbox" checked> 高度隨內容</label>
+      </fieldset>
+      <fieldset>
+        <legend>排版</legend>
+        <div class="slider-row"><label for="font-size">字級</label><output id="font-value" for="font-size"></output></div>
+        <input id="font-size" type="range" value="18" min="10" max="40" step="1">
+        <div class="slider-row"><label for="line-height">行距</label><output id="line-value" for="line-height"></output></div>
+        <input id="line-height" type="range" value="1.5" min="1" max="2.4" step=".05">
+        <div class="slider-row"><label for="padding">留白</label><output id="padding-value" for="padding"></output></div>
+        <input id="padding" type="range" value="12" min="0" max="100" step="2">
+      </fieldset>
+      <fieldset>
+        <legend>解析度</legend>
+        <div class="presets" aria-label="匯出倍率">
+          <button type="button" data-scale="1" aria-pressed="false">1×</button>
+          <button type="button" data-scale="2" aria-pressed="true">2×</button>
+          <button type="button" data-scale="3" aria-pressed="false">3×</button>
+        </div>
+      </fieldset>
+      <details class="appearance">
+        <summary>字型與主題</summary>
+        <label class="check-row"><input id="bold" type="checkbox"> 全文粗體</label>
+        <label class="select-row" for="typeface">字型
+          <select id="typeface"><option value="sans">無襯線</option><option value="serif">襯線</option></select>
+        </label>
+        <label class="select-row" for="theme">主題
+          <select id="theme">
+            <option value="green">森林綠</option>
+            <option value="sand">暖米色</option>
+            <option value="blue">霧藍</option>
+            <option value="gray">石墨灰</option>
+          </select>
+        </label>
+      </details>
+    </aside>
+  </main>
+</body>
+</html>

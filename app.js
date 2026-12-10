@@ -1,0 +1,320 @@
+'use strict';
+
+const example = [
+  '# Bellman–Ford 筆記',
+  '',
+  '每一輪依序掃描所有邊。若經由目前這條邊可以走得更短，就更新終點的距離。',
+  '',
+  '$$d[v] = \\min\\bigl(d[v],\\ d[u]+w(u,v)\\bigr)$$',
+  '',
+  '## 一輪怎麼做？',
+  '',
+  '| 目前掃到 | 檢查 | 更新 |',
+  '| --- | --- | --- |',
+  '| 邊 $u \\to v$ | $d[u] + w(u,v) < d[v]$ | 改寫 $d[v]$ |',
+  '',
+  '> 一整輪沒有更新時，就可以提前停止。',
+].join('\n');
+
+const get = (id) => document.getElementById(id);
+const paper = get('paper');
+const frame = get('paper-frame');
+const viewport = get('viewport');
+const sourceInput = get('source');
+const download = get('download');
+const copy = get('copy');
+const widthInput = get('width');
+const heightInput = get('height');
+const autoHeight = get('auto-height');
+const fontInput = get('font-size');
+const lineInput = get('line-height');
+const paddingInput = get('padding');
+const boldInput = get('bold');
+const typefaceInput = get('typeface');
+const themeInput = get('theme');
+const clipboardAvailable = Boolean(navigator.clipboard?.write && window.ClipboardItem);
+const defaults = { width: 800, height: 600, font: 18, line: 1.5, padding: 12, scale: 2 };
+let renderedSource;
+let renderTimer;
+let scale = defaults.scale;
+let lastWidth = defaults.width;
+let lastHeight = defaults.height;
+let dimensions = { width: defaults.width, height: defaults.height };
+let exporting = false;
+
+function report(message, isError = false) {
+  const feedback = get('feedback');
+  feedback.textContent = message;
+  feedback.dataset.error = String(isError);
+  if (message) get('resolution').title = message;
+  else get('resolution').removeAttribute('title');
+}
+
+function addMath(markdown) {
+  const delimiters = [
+    { open: '$$', close: '$$', display: true },
+    { open: '\\[', close: '\\]', display: true },
+    { open: '\\(', close: '\\)', display: false },
+    { open: '$', close: '$', display: false },
+  ];
+  markdown.inline.ruler.before('escape', 'math', (state, silent) => {
+    const delimiter = delimiters.find(({ open }) => state.src.startsWith(open, state.pos));
+    if (!delimiter) return false;
+    const start = state.pos + delimiter.open.length;
+    if (delimiter.open === '$' && /\s/.test(state.src[start] ?? ' ')) return false;
+    let end = state.src.indexOf(delimiter.close, start);
+    while (end !== -1 && delimiter.close.startsWith('$') && state.src[end - 1] === '\\') {
+      end = state.src.indexOf(delimiter.close, end + delimiter.close.length);
+    }
+    if (end <= start) return false;
+    const content = state.src.slice(start, end);
+    if (delimiter.open === '$' && (/\n|\s$/.test(content) || /\d/.test(state.src[end + 1] ?? ''))) return false;
+    if (!silent) {
+      const token = state.push('math', '', 0);
+      token.meta = delimiter;
+      token.content = content;
+    }
+    state.pos = end + delimiter.close.length;
+    return true;
+  });
+  markdown.block.ruler.before('fence', 'math_block', (state, startLine, endLine, silent) => {
+    if (state.sCount[startLine] - state.blkIndent >= 4) return false;
+    const firstLine = state.src.slice(state.bMarks[startLine] + state.tShift[startLine], state.eMarks[startLine]);
+    const delimiter = delimiters.find(({ open, display }) => display && firstLine.startsWith(open));
+    if (!delimiter) return false;
+    let line = startLine;
+    let content = firstLine.slice(delimiter.open.length);
+    while (!content.trimEnd().endsWith(delimiter.close)) {
+      line += 1;
+      if (line >= endLine) return false;
+      content += '\n' + state.src.slice(state.bMarks[line] + state.tShift[line], state.eMarks[line]);
+    }
+    if (silent) return true;
+    const token = state.push('math', '', 0);
+    token.block = true;
+    token.meta = delimiter;
+    token.content = content.trimEnd().slice(0, -delimiter.close.length).trim();
+    state.line = line + 1;
+    return true;
+  }, { alt: ['paragraph', 'blockquote', 'list'] });
+  markdown.renderer.rules.math = (tokens, index) => {
+    const { content, meta } = tokens[index];
+    if (!window.katex) return markdown.utils.escapeHtml(meta.open + content + meta.close);
+    return window.katex.renderToString(content, {
+      displayMode: meta.display,
+      throwOnError: false,
+      output: 'html',
+      maxExpand: 500,
+    });
+  };
+}
+
+function parseNumber(input, fallback) {
+  const value = input.valueAsNumber;
+  return Number.isFinite(value) ? Math.min(Number(input.max), Math.max(Number(input.min), Math.round(value))) : fallback;
+}
+
+function updateLayout() {
+  lastWidth = parseNumber(widthInput, lastWidth);
+  if (!autoHeight.checked) lastHeight = parseNumber(heightInput, lastHeight);
+  const width = lastWidth;
+  const padding = Number(paddingInput.value);
+  paper.style.width = width + 'px';
+  paper.style.height = 'auto';
+  paper.style.fontSize = fontInput.value + 'px';
+  paper.style.lineHeight = lineInput.value;
+  paper.style.padding = padding + 'px';
+  paper.dataset.bold = String(boldInput.checked);
+  paper.dataset.typeface = typefaceInput.value;
+  document.documentElement.dataset.theme = themeInput.value;
+  const contentHeight = Math.ceil(paper.offsetHeight);
+  const height = autoHeight.checked ? contentHeight : lastHeight;
+  paper.style.height = height + 'px';
+  heightInput.disabled = autoHeight.checked;
+  if (autoHeight.checked) heightInput.value = contentHeight;
+  dimensions = { width, height };
+
+  const styles = getComputedStyle(viewport);
+  const available = viewport.clientWidth - parseFloat(styles.paddingLeft) - parseFloat(styles.paddingRight);
+  const previewScale = Math.min(1, Math.max(1, available) / width);
+  paper.style.transform = 'scale(' + previewScale + ')';
+  frame.style.width = width * previewScale + 'px';
+  frame.style.height = height * previewScale + 'px';
+
+  get('resolution').textContent = (width * scale) + ' × ' + (height * scale) + ' px';
+  get('font-value').value = fontInput.value + ' px';
+  get('line-value').value = Number(lineInput.value).toFixed(2);
+  get('padding-value').value = padding + ' px';
+  document.querySelectorAll('[data-width]').forEach((button) => {
+    button.setAttribute('aria-pressed', String(Number(button.dataset.width) === width));
+  });
+  document.querySelectorAll('[data-scale]').forEach((button) => {
+    button.setAttribute('aria-pressed', String(Number(button.dataset.scale) === scale));
+  });
+  const notes = [];
+  if (height < contentHeight) notes.push('部分內容超出高度，輸出時會裁切。');
+  if (paper.scrollWidth > width + 1) notes.push('部分內容超出寬度，可加寬或縮小字級。');
+  const notice = get('notice');
+  notice.textContent = notes.join(' ');
+  notice.hidden = notes.length === 0;
+}
+
+function replaceFailedImage(image) {
+  const label = document.createElement('span');
+  label.textContent = '［圖片無法讀取' + (image.alt ? '｜' + image.alt : '') + '］';
+  image.replaceWith(label);
+  updateLayout();
+}
+
+function render() {
+  const source = sourceInput.value.trim() ? sourceInput.value : example;
+  if (source === renderedSource) return;
+  renderedSource = source;
+  const template = document.createElement('template');
+  template.innerHTML = markdown.render(source);
+  for (const image of template.content.querySelectorAll('img')) {
+    image.crossOrigin = 'anonymous';
+    image.referrerPolicy = 'no-referrer';
+    image.addEventListener('load', updateLayout);
+    image.addEventListener('error', () => replaceFailedImage(image));
+  }
+  paper.replaceChildren(template.content);
+  updateLayout();
+  document.fonts?.ready.then(updateLayout);
+}
+
+async function createPng() {
+  clearTimeout(renderTimer);
+  render();
+  await document.fonts?.ready;
+  await Promise.all(Array.from(paper.querySelectorAll('img'), (image) => image.decode().catch(() => {})));
+  updateLayout();
+  const { width, height } = dimensions;
+  const exportScale = scale;
+  if (width * height * exportScale ** 2 > 16_000_000 || Math.max(width, height) * exportScale > 16384) {
+    throw new Error('圖片尺寸超出瀏覽器限制，請降低倍率或縮小尺寸。');
+  }
+  const name = (paper.querySelector('h1, h2, h3')?.textContent || 'markdown')
+    .trim().replace(/[<>:"/\\|?*\x00-\x1f]/g, '-').slice(0, 65) || 'markdown';
+  const canvas = await window.html2canvas(paper, {
+    width, height, scale: exportScale, backgroundColor: null, useCORS: true, logging: false,
+    scrollX: 0, scrollY: 0,
+    onclone: (clonedDocument, clonedPaper) => {
+      clonedDocument.body.append(clonedPaper);
+      clonedPaper.style.transform = 'none';
+      clonedPaper.style.position = 'absolute';
+      clonedPaper.style.top = '0';
+      clonedPaper.style.left = '0';
+    },
+  });
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+  if (!blob) throw new Error('瀏覽器無法產生圖片，請降低倍率後再試。');
+  return { blob, name, width: canvas.width, height: canvas.height };
+}
+
+function downloadPng({ blob, name }) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name + '.png';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+async function exportImage(shouldCopy) {
+  if (exporting) return;
+  if (shouldCopy && !clipboardAvailable) {
+    report('此瀏覽器無法複製圖片，請使用「下載 PNG」。', true);
+    return;
+  }
+  exporting = true;
+  download.disabled = true;
+  copy.disabled = true;
+  const action = shouldCopy ? copy : download;
+  const label = action.textContent;
+  action.textContent = '產生中…';
+  report('');
+  try {
+    const png = createPng();
+    let clipboardError;
+    if (shouldCopy) {
+      // Safari requires the write call within the click, before rendering awaits.
+      const clipboardData = png.then(({ blob }) => blob);
+      clipboardData.catch(() => {});
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': clipboardData })]);
+      } catch (error) {
+        clipboardError = error;
+      }
+    }
+    const result = await png;
+    if (clipboardError) throw new Error('瀏覽器未允許複製圖片，請使用「下載 PNG」。');
+    if (!shouldCopy) downloadPng(result);
+    const verb = shouldCopy ? '已複製' : '已產生';
+    report(verb + ' ' + result.width + ' × ' + result.height + ' px 的 PNG。');
+  } catch (error) {
+    report(error.message || '圖片產生失敗，請再試一次。', true);
+  } finally {
+    exporting = false;
+    download.disabled = false;
+    copy.disabled = false;
+    action.textContent = label;
+  }
+}
+
+const markdown = window.markdownit?.({ html: false });
+if (markdown && window.html2canvas) {
+  addMath(markdown);
+  render();
+  download.disabled = false;
+  copy.disabled = false;
+  download.addEventListener('click', () => exportImage(false));
+  copy.addEventListener('click', () => exportImage(true));
+  sourceInput.addEventListener('input', () => {
+    report('');
+    clearTimeout(renderTimer);
+    renderTimer = setTimeout(render, 100);
+  });
+  for (const input of [widthInput, heightInput, fontInput, lineInput, paddingInput]) {
+    input.addEventListener('input', () => { report(''); updateLayout(); });
+  }
+  for (const input of [boldInput, typefaceInput, themeInput]) {
+    input.addEventListener('change', () => { report(''); updateLayout(); });
+  }
+  widthInput.addEventListener('change', () => { widthInput.value = lastWidth; });
+  heightInput.addEventListener('change', () => { heightInput.value = lastHeight; });
+  autoHeight.addEventListener('change', () => {
+    if (!autoHeight.checked) heightInput.value = dimensions.height;
+    report('');
+    updateLayout();
+  });
+  document.querySelectorAll('[data-width]').forEach((button) => button.addEventListener('click', () => {
+    widthInput.value = button.dataset.width;
+    report('');
+    updateLayout();
+  }));
+  document.querySelectorAll('[data-scale]').forEach((button) => button.addEventListener('click', () => {
+    scale = Number(button.dataset.scale);
+    report('');
+    updateLayout();
+  }));
+  get('reset').addEventListener('click', () => {
+    widthInput.value = defaults.width;
+    lastHeight = defaults.height;
+    autoHeight.checked = true;
+    fontInput.value = defaults.font;
+    lineInput.value = defaults.line;
+    paddingInput.value = defaults.padding;
+    boldInput.checked = false;
+    typefaceInput.value = 'sans';
+    themeInput.value = 'green';
+    scale = defaults.scale;
+    report('');
+    updateLayout();
+  });
+  window.addEventListener('resize', updateLayout);
+} else {
+  report('元件載入失敗，請重新整理頁面。', true);
+}
