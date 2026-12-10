@@ -186,26 +186,68 @@ function render() {
   document.fonts?.ready.then(updateLayout);
 }
 
-const mathDelimiterSelector = '.katex .delimsizing svg';
+const mathDelimiterSelector = '.katex .delimsizing';
+
+function getTallBraceSide(delimiter) {
+  if (delimiter.textContent.includes('⎨')) return 'left';
+  if (delimiter.textContent.includes('⎬')) return 'right';
+  return null;
+}
+
+function makeTallBraceSvg(width, height, color, side) {
+  const tip = width * .77;
+  const shoulder = width * .47;
+  const cusp = width * .19;
+  const stroke = width * .11;
+  const curve = Math.min(width * .77, height / 7);
+  const middle = height / 2;
+  const top = stroke / 2;
+  const bottom = height - top;
+  const mirror = side === 'right' ? 'transform="translate(' + width + ' 0) scale(-1 1)"' : '';
+  const path = [
+    'M ' + tip + ' ' + top,
+    'Q ' + shoulder + ' ' + (top + curve * .35) + ' ' + shoulder + ' ' + (top + curve),
+    'V ' + (middle - curve),
+    'Q ' + shoulder + ' ' + (middle - curve * .28) + ' ' + cusp + ' ' + middle,
+    'Q ' + shoulder + ' ' + (middle + curve * .28) + ' ' + shoulder + ' ' + (middle + curve),
+    'V ' + (bottom - curve),
+    'Q ' + shoulder + ' ' + (bottom - curve * .35) + ' ' + tip + ' ' + bottom,
+  ].join(' ');
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height +
+    '" viewBox="0 0 ' + width + ' ' + height + '"><path ' + mirror + ' d="' + path +
+    '" fill="none" stroke="' + color + '" stroke-width="' + stroke +
+    '" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
 
 function collectMathDelimiters(element, previewScale) {
   const paperBounds = element.getBoundingClientRect();
-  return Array.from(element.querySelectorAll(mathDelimiterSelector), (svg) => {
-    const bounds = svg.getBoundingClientRect();
-    const width = bounds.width / previewScale;
-    const height = bounds.height / previewScale;
-    const imageSvg = svg.cloneNode(true);
-    imageSvg.setAttribute('width', width);
-    imageSvg.setAttribute('height', height);
-    imageSvg.setAttribute('fill', getComputedStyle(svg).color);
-    const source = new XMLSerializer().serializeToString(imageSvg);
+  const serialize = new XMLSerializer();
+  function position(bounds) {
     return {
-      source,
       x: (bounds.left - paperBounds.left) / previewScale,
       y: (bounds.top - paperBounds.top) / previewScale,
-      width,
-      height,
+      width: bounds.width / previewScale,
+      height: bounds.height / previewScale,
     };
+  }
+  return Array.from(element.querySelectorAll(mathDelimiterSelector)).flatMap((delimiter) => {
+    const side = getTallBraceSide(delimiter);
+    const stack = side && delimiter.querySelector('.vlist-t');
+    if (stack) {
+      const bounds = position(stack.getBoundingClientRect());
+      // The inline table includes a baseline spacer outside the delimiter's ink width.
+      bounds.width = delimiter.getBoundingClientRect().width / previewScale;
+      const source = makeTallBraceSvg(bounds.width, bounds.height, getComputedStyle(delimiter).color, side);
+      return [{ ...bounds, source }];
+    }
+    return Array.from(delimiter.querySelectorAll('svg'), (svg) => {
+      const bounds = position(svg.getBoundingClientRect());
+      const imageSvg = svg.cloneNode(true);
+      imageSvg.setAttribute('width', bounds.width);
+      imageSvg.setAttribute('height', bounds.height);
+      imageSvg.setAttribute('fill', getComputedStyle(svg).color);
+      return { ...bounds, source: serialize.serializeToString(imageSvg) };
+    });
   }).filter(({ width, height }) => width > 0 && height > 0);
 }
 
@@ -252,8 +294,12 @@ async function createPng() {
       clonedPaper.style.top = '0';
       clonedPaper.style.left = '0';
       // Canvas receives the delimiter SVGs separately, at the positions measured in the preview.
-      for (const svg of clonedPaper.querySelectorAll(mathDelimiterSelector)) {
-        svg.style.visibility = 'hidden';
+      for (const delimiter of clonedPaper.querySelectorAll(mathDelimiterSelector)) {
+        if (getTallBraceSide(delimiter) && delimiter.querySelector('.vlist-t')) {
+          delimiter.style.visibility = 'hidden';
+        } else {
+          for (const svg of delimiter.querySelectorAll('svg')) svg.style.visibility = 'hidden';
+        }
       }
     },
   });
