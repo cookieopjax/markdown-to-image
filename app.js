@@ -37,6 +37,10 @@ const themeInput = get('theme');
 const clipboardAvailable = Boolean(navigator.clipboard?.write && window.ClipboardItem);
 const defaults = { width: 1000, height: 600, font: 20, weight: '550', line: 1.5, padding: 12, scale: 2 };
 let renderedSource;
+let diagramsReady = Promise.resolve();
+let mermaidLoader;
+let svgSanitizerLoader;
+let diagramId = 0;
 let showExample = true;
 let renderTimer;
 let scale = defaults.scale;
@@ -110,6 +114,112 @@ function addMath(markdown) {
       maxExpand: 500,
     });
   };
+}
+
+function addDiagrams(markdown) {
+  function diagramMarkup(kind, source) {
+    return '<figure class="diagram" data-diagram="' + kind + '">' +
+      markdown.utils.escapeHtml(source) + '</figure>\n';
+  }
+
+  const renderFence = markdown.renderer.rules.fence;
+  markdown.renderer.rules.fence = (tokens, index, ...args) => {
+    const token = tokens[index];
+    const kind = token.info.trim().split(/\s+/, 1)[0].toLowerCase();
+    return kind === 'mermaid' || kind === 'svg'
+      ? diagramMarkup(kind, token.content)
+      : renderFence(tokens, index, ...args);
+  };
+  markdown.block.ruler.before('html_block', 'svg_diagram', (state, startLine, endLine, silent) => {
+    if (state.sCount[startLine] - state.blkIndent >= 4) return false;
+    const firstLine = state.bMarks[startLine] + state.tShift[startLine];
+    if (!/^<svg(?:\s|>)/i.test(state.src.slice(firstLine, state.eMarks[startLine]))) return false;
+    const closing = /<\/svg\s*>/gi;
+    closing.lastIndex = firstLine;
+    const end = closing.exec(state.src);
+    if (!end || end.index >= state.eMarks[endLine - 1]) return false;
+    let line = startLine;
+    while (end.index > state.eMarks[line]) line += 1;
+    if (state.src.slice(closing.lastIndex, state.eMarks[line]).trim()) return false;
+    if (silent) return true;
+    const token = state.push('svg_diagram', '', 0);
+    token.content = state.src.slice(firstLine, closing.lastIndex);
+    state.line = line + 1;
+    return true;
+  }, { alt: ['paragraph', 'blockquote', 'list'] });
+  markdown.renderer.rules.svg_diagram = (tokens, index) => diagramMarkup('svg', tokens[index].content);
+}
+
+function loadMermaid() {
+  mermaidLoader ??= import('https://cdn.jsdelivr.net/npm/mermaid@12.4.1/dist/mermaid.esm.min.mjs')
+    .then(({ default: mermaid }) => {
+      mermaid.initialize({
+        startOnLoad: false,
+        securityLevel: 'strict',
+        htmlLabels: false,
+        maxTextSize: 50000,
+        maxEdges: 500,
+        suppressErrorRendering: true,
+        secure: ['secure', 'securityLevel', 'startOnLoad', 'maxTextSize', 'maxEdges', 'suppressErrorRendering', 'htmlLabels', 'flowchart'],
+      });
+      return mermaid;
+    }).catch((error) => {
+      mermaidLoader = undefined;
+      throw error;
+    });
+  return mermaidLoader;
+}
+
+function loadSvgSanitizer() {
+  svgSanitizerLoader ??= import('https://cdn.jsdelivr.net/npm/dompurify@3.5.1/dist/purify.es.mjs')
+    .then(({ default: purifier }) => purifier)
+    .catch((error) => {
+      svgSanitizerLoader = undefined;
+      throw error;
+    });
+  return svgSanitizerLoader;
+}
+
+async function renderDiagrams(figures) {
+  for (const figure of figures) {
+    if (!paper.contains(figure)) return;
+    const kind = figure.dataset.diagram;
+    const label = kind === 'mermaid' ? 'Mermaid 圖表' : 'SVG 圖片';
+    const source = figure.textContent.trim();
+    figure.textContent = '正在載入' + label + '…';
+    try {
+      const purifier = await loadSvgSanitizer();
+      if (!paper.contains(figure)) return;
+      const mermaid = kind === 'mermaid' ? await loadMermaid() : null;
+      if (!paper.contains(figure)) return;
+      const markup = mermaid ? (await mermaid.render('markdown-diagram-' + ++diagramId, source)).svg : source;
+      if (!paper.contains(figure)) return;
+      if (!purifier.isSupported) throw new Error('SVG sanitization unavailable');
+      const fragment = purifier.sanitize(markup, {
+        USE_PROFILES: { svg: true, svgFilters: true },
+        FORBID_TAGS: ['foreignObject'],
+        RETURN_DOM_FRAGMENT: true,
+      });
+      const svg = fragment.firstElementChild;
+      if (!svg || svg.localName !== 'svg' || svg.nextElementSibling) throw new Error('Invalid SVG');
+      const viewBox = svg.getAttribute('viewBox')?.trim().split(/[\s,]+/).map(Number);
+      if (viewBox?.length === 4 && viewBox.every(Number.isFinite) && viewBox[2] > 0 && viewBox[3] > 0) {
+        for (const [attribute, size] of [['width', viewBox[2]], ['height', viewBox[3]]]) {
+          if (!svg.hasAttribute(attribute) || svg.getAttribute(attribute).endsWith('%')) svg.setAttribute(attribute, size);
+        }
+      }
+      // SVG stays in image mode so embedded code and links are inert.
+      const image = new Image();
+      image.alt = label;
+      image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+      await image.decode();
+      if (paper.contains(figure)) figure.replaceChildren(image);
+    } catch {
+      figure.classList.add('diagram-error');
+      figure.textContent = label + '無法顯示，請確認圖表語法。';
+    }
+    if (paper.contains(figure)) updateLayout();
+  }
 }
 
 function parseNumber(input, fallback) {
@@ -195,6 +305,7 @@ function render() {
     image.addEventListener('error', () => replaceFailedImage(image));
   }
   paper.replaceChildren(template.content);
+  diagramsReady = renderDiagrams(paper.querySelectorAll('[data-diagram]'));
   updateLayout();
   document.fonts?.ready.then(updateLayout);
 }
@@ -264,8 +375,8 @@ function collectMathDelimiters(element, previewScale) {
   }).filter(({ width, height }) => width > 0 && height > 0);
 }
 
-async function drawMathDelimiters(canvas, delimiters, scale) {
-  if (!delimiters.length) return;
+async function drawVectorDetails(canvas, delimiters, diagrams, scale) {
+  if (!delimiters.length && !diagrams.length) return;
   const images = await Promise.all(delimiters.map(async ({ source }) => {
     const image = new Image();
     image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(source);
@@ -279,12 +390,21 @@ async function drawMathDelimiters(canvas, delimiters, scale) {
   for (const [index, { x, y, width, height }] of delimiters.entries()) {
     context.drawImage(images[index], x, y, width, height);
   }
+  for (const { image, x, y, width, height } of diagrams) {
+    // Rasterize at the browser's diagram size first so SVG text survives canvas scaling.
+    const layer = document.createElement('canvas');
+    layer.width = Math.ceil(width);
+    layer.height = Math.ceil(height);
+    layer.getContext('2d').drawImage(image, 0, 0, layer.width, layer.height);
+    context.drawImage(layer, x, y, width, height);
+  }
   context.restore();
 }
 
 async function createPng() {
   clearTimeout(renderTimer);
   render();
+  await diagramsReady;
   await document.fonts?.ready;
   await Promise.all(Array.from(paper.querySelectorAll('img'), (image) => image.decode().catch(() => {})));
   updateLayout();
@@ -295,8 +415,19 @@ async function createPng() {
   }
   const name = (paper.querySelector('h1, h2, h3')?.textContent || 'markdown')
     .trim().replace(/[<>:"/\\|?*\x00-\x1f]/g, '-').slice(0, 65) || 'markdown';
-  const previewScale = paper.getBoundingClientRect().width / width;
+  const paperBounds = paper.getBoundingClientRect();
+  const previewScale = paperBounds.width / width;
   const mathDelimiters = collectMathDelimiters(paper, previewScale);
+  const diagramImages = Array.from(paper.querySelectorAll('[data-diagram] img'), (image) => {
+    const bounds = image.getBoundingClientRect();
+    return {
+      image,
+      x: (bounds.left - paperBounds.left) / previewScale,
+      y: (bounds.top - paperBounds.top) / previewScale,
+      width: bounds.width / previewScale,
+      height: bounds.height / previewScale,
+    };
+  }).filter(({ width, height }) => width > 0 && height > 0);
   const canvas = await window.html2canvas(paper, {
     width, height, scale: exportScale, backgroundColor: null, useCORS: true, logging: false,
     scrollX: 0, scrollY: 0,
@@ -306,6 +437,9 @@ async function createPng() {
       clonedPaper.style.position = 'absolute';
       clonedPaper.style.top = '0';
       clonedPaper.style.left = '0';
+      for (const image of clonedPaper.querySelectorAll('[data-diagram] img')) {
+        image.style.visibility = 'hidden';
+      }
       // Canvas receives the delimiter SVGs separately, at the positions measured in the preview.
       for (const delimiter of clonedPaper.querySelectorAll(mathDelimiterSelector)) {
         if (getTallBraceSide(delimiter) && delimiter.querySelector('.vlist-t')) {
@@ -316,7 +450,7 @@ async function createPng() {
       }
     },
   });
-  await drawMathDelimiters(canvas, mathDelimiters, exportScale);
+  await drawVectorDetails(canvas, mathDelimiters, diagramImages, exportScale);
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
   if (!blob) throw new Error('瀏覽器無法產生圖片，請降低倍率後再試。');
   return { blob, name, width: canvas.width, height: canvas.height };
@@ -340,6 +474,7 @@ async function exportImage(shouldCopy) {
     return;
   }
   exporting = true;
+  sourceInput.readOnly = true;
   syncEditorButtons();
   const action = shouldCopy ? copy : download;
   const label = action.textContent;
@@ -367,6 +502,7 @@ async function exportImage(shouldCopy) {
     report(error.message || '圖片產生失敗，請再試一次。', true);
   } finally {
     exporting = false;
+    sourceInput.readOnly = false;
     syncEditorButtons();
     action.textContent = label;
   }
@@ -375,6 +511,7 @@ async function exportImage(shouldCopy) {
 const markdown = window.markdownit?.({ html: false });
 if (markdown && window.html2canvas) {
   addMath(markdown);
+  addDiagrams(markdown);
   render();
   download.addEventListener('click', () => exportImage(false));
   copy.addEventListener('click', () => exportImage(true));

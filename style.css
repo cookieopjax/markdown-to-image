@@ -134,6 +134,9 @@ button { -webkit-tap-highlight-color: transparent; }
 .paper pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--paper-tint); padding: .65em .8em; }
 .paper pre code { padding: 0; }
 .paper img { max-width: 100%; height: auto; }
+.paper .diagram { margin: .65em 0; }
+.paper .diagram img { display: block; }
+.paper .diagram-error { font-size: .85em; color: #a23232; }
 .paper .katex-display { margin: .5em 0; }
 .paper .katex-error { color: #944224; }
 .settings { grid-area: settings; padding: 0 16px 20px; border-left: 1px solid var(--line); background: var(--panel); }
