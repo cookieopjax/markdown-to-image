@@ -109,8 +109,10 @@ function addMath(markdown) {
   markdown.renderer.rules.math = (tokens, index) => {
     const { content, meta } = tokens[index];
     if (!window.katex) return markdown.utils.escapeHtml(meta.open + content + meta.close);
-    // Some Markdown sources escape subscripts along with the surrounding math delimiters.
-    const tex = meta.escaped ? content.replace(/\\_(?=\{)/g, '_') : content;
+    // Some Markdown sources add escapes inside math as well as to its delimiters.
+    const tex = meta.escaped
+      ? content.replace(/\\_(?=\{)/g, '_').replace(/(?<!\\)\\\\#/g, '\\#')
+      : content;
     return window.katex.renderToString(tex, {
       displayMode: meta.display,
       throwOnError: false,
