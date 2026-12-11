@@ -60,6 +60,8 @@ function report(message, isError = false) {
 function addMath(markdown) {
   const delimiters = [
     { open: '$$', close: '$$', display: true },
+    { open: '\\\\[', close: '\\\\]', display: true, escaped: true },
+    { open: '\\\\(', close: '\\\\)', display: false, escaped: true },
     { open: '\\[', close: '\\]', display: true },
     { open: '\\(', close: '\\)', display: false },
     { open: '$', close: '$', display: false },
@@ -107,7 +109,9 @@ function addMath(markdown) {
   markdown.renderer.rules.math = (tokens, index) => {
     const { content, meta } = tokens[index];
     if (!window.katex) return markdown.utils.escapeHtml(meta.open + content + meta.close);
-    return window.katex.renderToString(content, {
+    // Some Markdown sources escape subscripts along with the surrounding math delimiters.
+    const tex = meta.escaped ? content.replace(/\\_(?=\{)/g, '_') : content;
+    return window.katex.renderToString(tex, {
       displayMode: meta.display,
       throwOnError: false,
       output: 'html',
