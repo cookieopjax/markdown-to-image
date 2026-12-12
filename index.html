@@ -8,11 +8,11 @@
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400..700&amp;family=Noto+Serif+TC:wght@400..700&amp;display=swap">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.28/dist/katex.min.css" crossorigin="anonymous">
-  <link rel="stylesheet" href="./style.css?v=diagrams">
+  <link rel="stylesheet" href="./style.css?v=diagram-size">
   <script defer src="https://cdn.jsdelivr.net/npm/markdown-it@14.1.0/dist/markdown-it.min.js" crossorigin="anonymous"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.28/dist/katex.min.js" crossorigin="anonymous"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" crossorigin="anonymous"></script>
-  <script defer src="./app.js?v=escaped-math-hash"></script>
+  <script defer src="./app.js?v=diagram-size"></script>
 </head>
 <body>
   <header class="topbar">
@@ -66,6 +66,10 @@
         <input id="line-height" type="range" value="1.5" min="1" max="2.4" step=".05">
         <div class="slider-row"><label for="padding">留白</label><output id="padding-value" for="padding"></output></div>
         <input id="padding" type="range" value="12" min="0" max="100" step="2">
+        <div id="diagram-size-setting" hidden>
+          <div class="slider-row"><label for="diagram-size">圖表大小</label><output id="diagram-size-value" for="diagram-size">100%</output></div>
+          <input id="diagram-size" type="range" value="100" min="25" max="200" step="5">
+        </div>
       </fieldset>
       <fieldset>
         <legend>圖片輸出</legend>

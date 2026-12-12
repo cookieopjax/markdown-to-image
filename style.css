@@ -129,6 +129,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .paper table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .92em; }
 .paper :is(th,td) { border: 1px solid var(--paper-line); padding: .36em .55em; text-align: left; }
 .paper th { background: var(--paper-tint); }
+.paper[data-transparent="true"] :is(th,td) { border-width: 2px; border-color: var(--paper-accent); }
 .paper code { font-family: ui-monospace, Consolas, monospace; font-size: .9em; }
 .paper :not(pre) > code { background: var(--paper-tint); padding: .08em .3em; border-radius: 3px; }
 .paper pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--paper-tint); padding: .65em .8em; }
@@ -136,6 +137,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .paper img { max-width: 100%; height: auto; }
 .paper .diagram { margin: .65em 0; }
 .paper .diagram img { display: block; }
+#diagram-size-setting { margin-top: 12px; }
 .paper .diagram-error { font-size: .85em; color: #a23232; }
 .paper .katex-display { margin: .5em 0; }
 .paper .katex-error { color: #944224; }

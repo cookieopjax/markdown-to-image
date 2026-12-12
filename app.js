@@ -31,11 +31,12 @@ const transparentInput = get('transparent-background');
 const fontInput = get('font-size');
 const lineInput = get('line-height');
 const paddingInput = get('padding');
+const diagramSizeInput = get('diagram-size');
 const weightInput = get('font-weight');
 const typefaceInput = get('typeface');
 const themeInput = get('theme');
 const clipboardAvailable = Boolean(navigator.clipboard?.write && window.ClipboardItem);
-const defaults = { width: 1000, height: 600, font: 20, weight: '550', line: 1.5, padding: 12, scale: 2 };
+const defaults = { width: 1000, height: 600, font: 20, weight: '550', line: 1.5, padding: 12, diagramSize: 100, scale: 2 };
 let renderedSource;
 let diagramsReady = Promise.resolve();
 let mermaidLoader;
@@ -248,6 +249,12 @@ function updateLayout() {
   paper.dataset.transparent = String(transparentInput.checked);
   frame.dataset.transparent = paper.dataset.transparent;
   document.documentElement.dataset.theme = themeInput.value;
+  const diagramSize = Number(diagramSizeInput.value);
+  get('diagram-size-setting').hidden = !paper.querySelector('[data-diagram]');
+  get('diagram-size-value').value = diagramSize + '%';
+  for (const image of paper.querySelectorAll('[data-diagram] img')) {
+    image.style.width = `min(${image.naturalWidth * diagramSize / 100}px, ${diagramSize}%)`;
+  }
   const contentHeight = renderedSource ? Math.ceil(paper.offsetHeight) : dimensions.height;
   const height = autoHeight.checked ? contentHeight : lastHeight;
   paper.style.height = height + 'px';
@@ -535,7 +542,7 @@ if (markdown && window.html2canvas) {
     render();
     sourceInput.focus();
   });
-  for (const input of [widthInput, heightInput, fontInput, lineInput, paddingInput]) {
+  for (const input of [widthInput, heightInput, fontInput, lineInput, paddingInput, diagramSizeInput]) {
     input.addEventListener('input', () => { report(''); updateLayout(); });
   }
   transparentInput.addEventListener('change', () => { report(''); updateLayout(); });
@@ -571,6 +578,7 @@ if (markdown && window.html2canvas) {
     fontInput.value = defaults.font;
     lineInput.value = defaults.line;
     paddingInput.value = defaults.padding;
+    diagramSizeInput.value = defaults.diagramSize;
     weightInput.value = defaults.weight;
     typefaceInput.value = 'sans';
     themeInput.value = 'green';
