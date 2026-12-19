@@ -8,11 +8,11 @@
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400..700&amp;family=Noto+Serif+TC:wght@400..700&amp;display=swap">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.28/dist/katex.min.css" crossorigin="anonymous">
-  <link rel="stylesheet" href="./style.css?v=table-style">
+  <link rel="stylesheet" href="./style.css?v=block-spacing">
   <script defer src="https://cdn.jsdelivr.net/npm/markdown-it@14.1.0/dist/markdown-it.min.js" crossorigin="anonymous"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.28/dist/katex.min.js" crossorigin="anonymous"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" crossorigin="anonymous"></script>
-  <script defer src="./app.js?v=table-style"></script>
+  <script defer src="./app.js?v=block-spacing"></script>
 </head>
 <body>
   <header class="topbar">
@@ -62,8 +62,10 @@
         <legend>排版</legend>
         <div class="slider-row"><label for="font-size">字級</label><output id="font-value" for="font-size"></output></div>
         <input id="font-size" type="range" value="24" min="10" max="40" step="1">
-        <div class="slider-row"><label for="line-height">行距</label><output id="line-value" for="line-height"></output></div>
+        <div class="slider-row"><label for="line-height">段內行距</label><output id="line-value" for="line-height"></output></div>
         <input id="line-height" type="range" value="1.5" min="1" max="2.4" step=".05">
+        <div class="slider-row"><label for="block-spacing">區塊間距</label><output id="block-spacing-value" for="block-spacing">8 px</output></div>
+        <input id="block-spacing" type="range" value="8" min="0" max="32" step="1">
         <div class="slider-row"><label for="padding">留白</label><output id="padding-value" for="padding"></output></div>
         <input id="padding" type="range" value="12" min="0" max="100" step="2">
         <div id="diagram-size-setting" hidden>

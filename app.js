@@ -31,13 +31,14 @@ const transparentInput = get('transparent-background');
 const transparentTableInput = get('transparent-table');
 const fontInput = get('font-size');
 const lineInput = get('line-height');
+const blockSpacingInput = get('block-spacing');
 const paddingInput = get('padding');
 const diagramSizeInput = get('diagram-size');
 const weightInput = get('font-weight');
 const typefaceInput = get('typeface');
 const themeInput = get('theme');
 const clipboardAvailable = Boolean(navigator.clipboard?.write && window.ClipboardItem);
-const defaults = { width: 1200, height: 600, font: 24, weight: '550', line: 1.5, padding: 12, diagramSize: 100, scale: 2 };
+const defaults = { width: 1200, height: 600, font: 24, weight: '550', line: 1.5, blockSpacing: 8, padding: 12, diagramSize: 100, scale: 2 };
 let renderedSource;
 let diagramsReady = Promise.resolve();
 let mermaidLoader;
@@ -240,10 +241,12 @@ function updateLayout() {
   if (!autoHeight.checked) lastHeight = parseNumber(heightInput, lastHeight);
   const width = lastWidth;
   const padding = Number(paddingInput.value);
+  const blockSpacing = blockSpacingInput.value;
   paper.style.width = width + 'px';
   paper.style.height = 'auto';
   paper.style.fontSize = fontInput.value + 'px';
   paper.style.lineHeight = lineInput.value;
+  paper.style.setProperty('--block-spacing', blockSpacing + 'px');
   paper.style.padding = padding + 'px';
   paper.style.fontWeight = weightInput.value;
   paper.dataset.typeface = typefaceInput.value;
@@ -274,6 +277,7 @@ function updateLayout() {
   get('resolution').textContent = renderedSource ? (width * scale) + ' × ' + (height * scale) + ' px' : '—';
   get('font-value').value = fontInput.value + ' px';
   get('line-value').value = Number(lineInput.value).toFixed(2);
+  get('block-spacing-value').value = blockSpacing + ' px';
   get('padding-value').value = padding + ' px';
   document.querySelectorAll('[data-width]').forEach((button) => {
     button.setAttribute('aria-pressed', String(Number(button.dataset.width) === width));
@@ -544,7 +548,7 @@ if (markdown && window.html2canvas) {
     render();
     sourceInput.focus();
   });
-  for (const input of [widthInput, heightInput, fontInput, lineInput, paddingInput, diagramSizeInput]) {
+  for (const input of [widthInput, heightInput, fontInput, lineInput, blockSpacingInput, paddingInput, diagramSizeInput]) {
     input.addEventListener('input', () => { report(''); updateLayout(); });
   }
   transparentInput.addEventListener('change', () => { report(''); updateLayout(); });
@@ -580,6 +584,7 @@ if (markdown && window.html2canvas) {
     transparentTableInput.checked = false;
     fontInput.value = defaults.font;
     lineInput.value = defaults.line;
+    blockSpacingInput.value = defaults.blockSpacing;
     paddingInput.value = defaults.padding;
     diagramSizeInput.value = defaults.diagramSize;
     weightInput.value = defaults.weight;
