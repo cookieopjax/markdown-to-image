@@ -100,20 +100,20 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 .paper {
   --paper-tint: var(--theme-tint);
-  --block-spacing: 8px;
+  --block-spacing: 2px;
   position: absolute;
   inset: 0 auto auto 0;
   display: flow-root;
   overflow: hidden;
   transform-origin: top left;
   width: 1200px;
-  padding: 12px;
+  padding: 4px;
   background: var(--paper);
   color: var(--paper-ink);
   font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
   font-size: 24px;
   font-weight: 550;
-  line-height: 1.5;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 .paper[data-typeface="serif"] { font-family: "Noto Serif TC", Georgia, "Songti TC", "PMingLiU", serif; }
