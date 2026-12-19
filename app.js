@@ -28,6 +28,7 @@ const widthInput = get('width');
 const heightInput = get('height');
 const autoHeight = get('auto-height');
 const transparentInput = get('transparent-background');
+const transparentTableInput = get('transparent-table');
 const fontInput = get('font-size');
 const lineInput = get('line-height');
 const paddingInput = get('padding');
@@ -36,7 +37,7 @@ const weightInput = get('font-weight');
 const typefaceInput = get('typeface');
 const themeInput = get('theme');
 const clipboardAvailable = Boolean(navigator.clipboard?.write && window.ClipboardItem);
-const defaults = { width: 1000, height: 600, font: 20, weight: '550', line: 1.5, padding: 12, diagramSize: 100, scale: 2 };
+const defaults = { width: 1200, height: 600, font: 24, weight: '550', line: 1.5, padding: 12, diagramSize: 100, scale: 2 };
 let renderedSource;
 let diagramsReady = Promise.resolve();
 let mermaidLoader;
@@ -248,6 +249,7 @@ function updateLayout() {
   paper.dataset.typeface = typefaceInput.value;
   paper.dataset.transparent = String(transparentInput.checked);
   frame.dataset.transparent = paper.dataset.transparent;
+  paper.dataset.transparentTable = String(transparentTableInput.checked);
   document.documentElement.dataset.theme = themeInput.value;
   const diagramSize = Number(diagramSizeInput.value);
   get('diagram-size-setting').hidden = !paper.querySelector('[data-diagram]');
@@ -546,7 +548,7 @@ if (markdown && window.html2canvas) {
     input.addEventListener('input', () => { report(''); updateLayout(); });
   }
   transparentInput.addEventListener('change', () => { report(''); updateLayout(); });
-  for (const input of [weightInput, typefaceInput, themeInput]) {
+  for (const input of [weightInput, typefaceInput, themeInput, transparentTableInput]) {
     input.addEventListener('change', () => {
       report('');
       updateLayout();
@@ -575,6 +577,7 @@ if (markdown && window.html2canvas) {
     lastHeight = defaults.height;
     autoHeight.checked = true;
     transparentInput.checked = false;
+    transparentTableInput.checked = false;
     fontInput.value = defaults.font;
     lineInput.value = defaults.line;
     paddingInput.value = defaults.padding;
