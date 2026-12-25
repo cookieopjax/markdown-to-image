@@ -19,6 +19,7 @@ const example = [
 const get = (id) => document.getElementById(id);
 const paper = get('paper');
 const frame = get('paper-frame');
+const tableControls = get('table-controls');
 const viewport = get('viewport');
 const sourceInput = get('source');
 const clearMarkdown = get('clear-markdown');
@@ -51,6 +52,7 @@ let lastWidth = defaults.width;
 let lastHeight = defaults.height;
 let dimensions = { width: defaults.width, height: defaults.height };
 let exporting = false;
+let tableEditors = [];
 
 function report(message, isError = false) {
   const feedback = get('feedback');
@@ -236,6 +238,142 @@ function parseNumber(input, fallback) {
   return Number.isFinite(value) ? Math.min(Number(input.max), Math.max(Number(input.min), Math.round(value))) : fallback;
 }
 
+function applyTableSizing({ table, columns, sizing }) {
+  table.style.width = sizing.width ?? '';
+  columns.forEach((column, index) => {
+    column.style.width = sizing.columns?.[index] ?? '';
+  });
+}
+
+function startTableResize(editor, boundary) {
+  const { table, sizing } = editor;
+  if (boundary === -1) {
+    const container = table.parentElement;
+    const styles = getComputedStyle(container);
+    const available = container.clientWidth - parseFloat(styles.paddingLeft) - parseFloat(styles.paddingRight);
+    const width = table.offsetWidth;
+    const minimum = Math.min(width, available, Math.max(96, editor.columns.length * 48));
+    return (delta) => {
+      const next = Math.max(minimum, Math.min(available, width + delta));
+      sizing.width = (next / available * 100) + '%';
+    };
+  }
+
+  const widths = Array.from(table.rows[0].cells, (cell) => cell.getBoundingClientRect().width);
+  const total = widths.reduce((sum, width) => sum + width, 0);
+  const previewScale = paper.getBoundingClientRect().width / dimensions.width;
+  const left = widths[boundary];
+  const right = widths[boundary + 1];
+  const minimumLeft = Math.min(left, 48 * previewScale);
+  const minimumRight = Math.min(right, 48 * previewScale);
+  return (delta) => {
+    const change = Math.max(minimumLeft - left, Math.min(right - minimumRight, delta * previewScale));
+    widths[boundary] = left + change;
+    widths[boundary + 1] = right - change;
+    sizing.columns = widths.map((width) => (width / total * 100) + '%');
+  };
+}
+
+function makeTableGrip(editor, boundary, label) {
+  const grip = document.createElement('button');
+  grip.type = 'button';
+  grip.className = 'table-grip';
+  grip.setAttribute('aria-label', label);
+  grip.title = label;
+  if (boundary === -1) grip.dataset.edge = '';
+  let drag;
+  let pendingFrame = 0;
+  const apply = (resize, delta) => {
+    resize(delta);
+    applyTableSizing(editor);
+    updateLayout();
+  };
+
+  grip.addEventListener('pointerdown', (event) => {
+    if (exporting || drag || !event.isPrimary || event.button !== 0) return;
+    const previewScale = paper.getBoundingClientRect().width / dimensions.width;
+    drag = { id: event.pointerId, start: event.clientX, previewScale, resize: startTableResize(editor, boundary) };
+    grip.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  });
+  grip.addEventListener('pointermove', (event) => {
+    if (drag?.id !== event.pointerId || exporting) return;
+    const delta = (event.clientX - drag.start) / drag.previewScale;
+    cancelAnimationFrame(pendingFrame);
+    pendingFrame = requestAnimationFrame(() => {
+      if (drag && !exporting && grip.isConnected) apply(drag.resize, delta);
+    });
+  });
+  grip.addEventListener('pointerup', (event) => {
+    if (drag?.id !== event.pointerId) return;
+    cancelAnimationFrame(pendingFrame);
+    const delta = (event.clientX - drag.start) / drag.previewScale;
+    if (!exporting && (delta !== 0 || pendingFrame)) apply(drag.resize, delta);
+    pendingFrame = 0;
+    drag = undefined;
+  });
+  grip.addEventListener('lostpointercapture', () => {
+    cancelAnimationFrame(pendingFrame);
+    pendingFrame = 0;
+    drag = undefined;
+  });
+  grip.addEventListener('keydown', (event) => {
+    if (exporting || drag || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    const delta = (event.key === 'ArrowLeft' ? -1 : 1) * (event.shiftKey ? 36 : 12);
+    apply(startTableResize(editor, boundary), delta);
+  });
+  tableControls.append(grip);
+  return grip;
+}
+
+function setupTableEditors() {
+  const previous = new Map();
+  for (const { signature, sizing } of tableEditors) {
+    if (!previous.has(signature)) previous.set(signature, []);
+    previous.get(signature).push(sizing);
+  }
+  tableControls.replaceChildren();
+  tableEditors = Array.from(paper.querySelectorAll('table'), (table, index) => {
+    const signature = table.outerHTML;
+    const group = document.createElement('colgroup');
+    const columns = Array.from(table.rows[0].cells, () => document.createElement('col'));
+    group.append(...columns);
+    table.prepend(group);
+    const sizing = previous.get(signature)?.shift() ?? {};
+    const editor = { table, columns, signature, sizing };
+    const label = '表格 ' + (index + 1);
+    editor.grips = columns.slice(1).map((_, boundary) => makeTableGrip(editor, boundary, label + '：調整第 ' + (boundary + 1) + '、' + (boundary + 2) + ' 欄'));
+    editor.grips.push(makeTableGrip(editor, -1, label + '：調整整張表格寬度'));
+    applyTableSizing(editor);
+    return editor;
+  });
+  get('table-hint').hidden = tableEditors.length === 0;
+}
+
+function positionTableGrips() {
+  if (!tableEditors.length) return;
+  const frameBounds = frame.getBoundingClientRect();
+  const positions = tableEditors.map(({ table, grips }) => {
+    const bounds = table.getBoundingClientRect();
+    const cells = Array.from(table.rows[0].cells, (cell) => cell.getBoundingClientRect());
+    const headerY = Math.min(bounds.top + 22, (cells[0].top + cells[0].bottom) / 2);
+    return grips.map((grip, index) => {
+      const isEdge = index === grips.length - 1;
+      return {
+        grip,
+        x: (isEdge ? bounds.right - 17 : cells[index].right) - frameBounds.left,
+        y: (isEdge ? bounds.bottom - 7 : headerY) - frameBounds.top,
+      };
+    });
+  });
+  for (const { grip, x, y } of positions.flat()) {
+    grip.hidden = y < 0 || y >= frameBounds.height || x < 0 || x >= frameBounds.width;
+    grip.style.left = x + 'px';
+    grip.style.top = y + 'px';
+  }
+}
+
 function updateLayout() {
   lastWidth = parseNumber(widthInput, lastWidth);
   if (!autoHeight.checked) lastHeight = parseNumber(heightInput, lastHeight);
@@ -273,6 +411,7 @@ function updateLayout() {
   paper.style.transform = 'scale(' + previewScale + ')';
   frame.style.width = width * previewScale + 'px';
   frame.style.height = height * previewScale + 'px';
+  positionTableGrips();
 
   get('resolution').textContent = renderedSource ? (width * scale) + ' × ' + (height * scale) + ' px' : '—';
   get('font-value').value = fontInput.value + ' px';
@@ -324,6 +463,7 @@ function render() {
     image.addEventListener('error', () => replaceFailedImage(image));
   }
   paper.replaceChildren(template.content);
+  setupTableEditors();
   diagramsReady = renderDiagrams(paper.querySelectorAll('[data-diagram]'));
   updateLayout();
   document.fonts?.ready.then(updateLayout);
@@ -591,6 +731,10 @@ if (markdown && window.html2canvas) {
     typefaceInput.value = 'sans';
     themeInput.value = 'green';
     scale = defaults.scale;
+    for (const editor of tableEditors) {
+      editor.sizing = {};
+      applyTableSizing(editor);
+    }
     report('');
     updateLayout();
     document.fonts?.ready.then(updateLayout);

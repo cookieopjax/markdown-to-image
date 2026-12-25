@@ -93,6 +93,34 @@ button { -webkit-tap-highlight-color: transparent; }
   min-height: calc(100dvh - 135px);
 }
 .paper-frame { position: relative; margin: 0 auto; max-width: 100%; overflow: hidden; box-shadow: 0 6px 28px #163d3029; }
+.table-hint { margin: 0; padding: 6px clamp(12px, 2vw, 25px); background: var(--panel); color: var(--muted); font-size: .8rem; }
+.table-controls { position: absolute; inset: 0; pointer-events: none; }
+.table-grip {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+  border: 0;
+  padding: 0;
+  background: transparent;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  cursor: ew-resize;
+}
+.table-grip::before {
+  content: "";
+  display: block;
+  width: 8px;
+  height: 24px;
+  margin: auto;
+  border: 1px solid white;
+  border-radius: 5px;
+  background: var(--accent);
+}
+.table-grip[data-edge]::before { width: 24px; height: 10px; }
+.table-grip:active::before { background: var(--ink); }
+.table-grip:focus-visible { outline-offset: -4px; }
 .paper-frame[data-transparent="true"] {
   background-color: #fff;
   background-image: conic-gradient(#e1e7e4 25%, #fff 0 50%, #e1e7e4 0 75%, #fff 0);
@@ -120,9 +148,8 @@ button { -webkit-tap-highlight-color: transparent; }
 .paper[data-transparent="true"] { background: transparent; --paper-tint: transparent; }
 .paper strong { font-weight: 700; }
 .paper :is(h1,h2,h3,h4,h5,h6,p,ul,ol,blockquote,pre,table,hr,.diagram,.katex-display) { margin: 0; }
-:is(.paper, .paper blockquote, .paper li) > :is(h1,h2,h3,h4,h5,h6,p,ul,ol,blockquote,pre,table,hr,.diagram,.katex-display):not(:first-child),
-.paper li + li,
-.paper li > :is(ul,ol) { margin-top: var(--block-spacing); }
+:is(.paper, .paper blockquote) > :is(h1,h2,h3,h4,h5,h6,p,ul,ol,blockquote,pre,table,hr,.diagram,.katex-display):not(:first-child) { margin-top: var(--block-spacing); }
+.paper li > :is(p,ul,ol,blockquote,pre,table,.diagram,.katex-display):not(:first-child) { margin-top: 2px; }
 .paper :is(h1,h2,h3,h4,h5,h6) { line-height: 1.22; }
 .paper h1 { font-size: 2em; letter-spacing: -.035em; }
 .paper h2 { font-size: 1.37em; }

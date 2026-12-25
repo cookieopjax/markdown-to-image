@@ -8,11 +8,11 @@
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400..700&amp;family=Noto+Serif+TC:wght@400..700&amp;display=swap">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.28/dist/katex.min.css" crossorigin="anonymous">
-  <link rel="stylesheet" href="./style.css?v=spacing-defaults">
+  <link rel="stylesheet" href="./style.css?v=table-drag">
   <script defer src="https://cdn.jsdelivr.net/npm/markdown-it@14.1.0/dist/markdown-it.min.js" crossorigin="anonymous"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.28/dist/katex.min.js" crossorigin="anonymous"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" crossorigin="anonymous"></script>
-  <script defer src="./app.js?v=spacing-defaults"></script>
+  <script defer src="./app.js?v=table-drag"></script>
 </head>
 <body>
   <header class="topbar">
@@ -37,9 +37,11 @@
       </header>
       <p id="notice" class="notice" role="status" hidden></p>
       <p id="feedback" class="feedback" role="status"></p>
+      <p id="table-hint" class="table-hint" hidden>拖曳表頭的把手調整欄寬，拖曳表格右下角的把手調整整張表格。</p>
       <div id="viewport" class="viewport">
         <div id="paper-frame" class="paper-frame">
           <article id="paper" class="paper"></article>
+          <div id="table-controls" class="table-controls" role="group" aria-label="表格寬度"></div>
         </div>
       </div>
     </section>
