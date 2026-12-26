@@ -148,7 +148,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .paper[data-typeface="serif"] { font-family: "Noto Serif TC", Georgia, "Songti TC", "PMingLiU", serif; }
 .paper[data-transparent="true"] { background: transparent; --paper-tint: transparent; }
 .paper strong { font-weight: 700; }
-.paper :is(h1,h2,h3,h4,h5,h6,p,ul,ol,blockquote,pre,table,hr,.diagram,.katex-display) { margin: 0; }
+.paper :where(h1,h2,h3,h4,h5,h6,p,ul,ol,blockquote,pre,table,hr,.diagram,.katex-display) { margin: 0; }
 :is(.paper, .paper blockquote) > :where(:is(h1,h2,h3,h4,h5,h6,p,ul,ol,blockquote,pre,table,hr,.diagram,.katex-display):not(:first-child)) {
   margin-top: var(--block-spacing);
 }
