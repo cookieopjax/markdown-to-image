@@ -39,7 +39,7 @@ const weightInput = get('font-weight');
 const typefaceInput = get('typeface');
 const themeInput = get('theme');
 const clipboardAvailable = Boolean(navigator.clipboard?.write && window.ClipboardItem);
-const defaults = { width: 1200, height: 600, font: 24, weight: '550', line: 1.4, blockSpacing: 2, padding: 4, diagramSize: 100, scale: 2 };
+const defaults = { width: 1200, height: 600, font: 24, weight: '550', line: 1.4, blockSpacing: 2, padding: 4, diagramSize: 100, scale: 1 };
 let renderedSource;
 let diagramsReady = Promise.resolve();
 let mermaidLoader;

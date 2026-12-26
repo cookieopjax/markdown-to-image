@@ -8,11 +8,11 @@
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400..700&amp;family=Noto+Serif+TC:wght@400..700&amp;display=swap">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.28/dist/katex.min.css" crossorigin="anonymous">
-  <link rel="stylesheet" href="./style.css?v=table-drag">
+  <link rel="stylesheet" href="./style.css?v=section-spacing">
   <script defer src="https://cdn.jsdelivr.net/npm/markdown-it@14.1.0/dist/markdown-it.min.js" crossorigin="anonymous"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.28/dist/katex.min.js" crossorigin="anonymous"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" crossorigin="anonymous"></script>
-  <script defer src="./app.js?v=table-drag"></script>
+  <script defer src="./app.js?v=section-spacing"></script>
 </head>
 <body>
   <header class="topbar">
@@ -33,7 +33,7 @@
     <section class="stage" aria-labelledby="preview-title">
       <header class="stage-header">
         <h2 id="preview-title">圖片預覽</h2>
-        <output id="resolution" class="resolution">2400 × 1200 px</output>
+        <output id="resolution" class="resolution">1200 × 600 px</output>
       </header>
       <p id="notice" class="notice" role="status" hidden></p>
       <p id="feedback" class="feedback" role="status"></p>
@@ -63,7 +63,7 @@
       <fieldset>
         <legend>排版</legend>
         <div class="slider-row"><label for="font-size">字級</label><output id="font-value" for="font-size"></output></div>
-        <input id="font-size" type="range" value="24" min="10" max="40" step="1">
+        <input id="font-size" type="range" value="24" min="10" max="72" step="1">
         <div class="slider-row"><label for="line-height">段內行距</label><output id="line-value" for="line-height"></output></div>
         <input id="line-height" type="range" value="1.4" min="1" max="2.4" step=".05">
         <div class="slider-row"><label for="block-spacing">區塊間距</label><output id="block-spacing-value" for="block-spacing">2 px</output></div>
@@ -78,8 +78,8 @@
       <fieldset>
         <legend>圖片輸出</legend>
         <div class="presets" aria-label="匯出倍率">
-          <button type="button" data-scale="1" aria-pressed="false">1×</button>
-          <button type="button" data-scale="2" aria-pressed="true">2×</button>
+          <button type="button" data-scale="1" aria-pressed="true">1×</button>
+          <button type="button" data-scale="2" aria-pressed="false">2×</button>
           <button type="button" data-scale="3" aria-pressed="false">3×</button>
         </div>
         <label class="check-row"><input id="transparent-background" type="checkbox"> 透明背景</label>

@@ -1,4 +1,5 @@
 :root {
+  touch-action: manipulation;
   color-scheme: light;
   font-family: "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
   color: #203431;
@@ -148,7 +149,15 @@ button { -webkit-tap-highlight-color: transparent; }
 .paper[data-transparent="true"] { background: transparent; --paper-tint: transparent; }
 .paper strong { font-weight: 700; }
 .paper :is(h1,h2,h3,h4,h5,h6,p,ul,ol,blockquote,pre,table,hr,.diagram,.katex-display) { margin: 0; }
-:is(.paper, .paper blockquote) > :is(h1,h2,h3,h4,h5,h6,p,ul,ol,blockquote,pre,table,hr,.diagram,.katex-display):not(:first-child) { margin-top: var(--block-spacing); }
+:is(.paper, .paper blockquote) > :where(:is(h1,h2,h3,h4,h5,h6,p,ul,ol,blockquote,pre,table,hr,.diagram,.katex-display):not(:first-child)) {
+  margin-top: var(--block-spacing);
+}
+:is(.paper, .paper blockquote) > :where(table:not(:first-child), table + *) {
+  margin-top: calc(2 * var(--block-spacing));
+}
+:is(.paper, .paper blockquote) > :where(:is(h1,h2,h3,h4,h5,h6):not(:first-child)) {
+  margin-top: calc(3 * var(--block-spacing));
+}
 .paper li > :is(p,ul,ol,blockquote,pre,table,.diagram,.katex-display):not(:first-child) { margin-top: 2px; }
 .paper :is(h1,h2,h3,h4,h5,h6) { line-height: 1.22; }
 .paper h1 { font-size: 2em; letter-spacing: -.035em; }
